@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Palavras</title>
+  <meta name="description" content="Adivinhe a palavra de 5 letras em 6 tentativas. Guess the 5-letter word in 6 tries.">
+  <meta name="theme-color" content="#f4efe6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#14161b" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563eb'/%3E%3Ctext x='16' y='23' font-family='Arial' font-weight='700' font-size='20' text-anchor='middle' fill='white'%3EP%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Tela inicial / Home screen -->
+  <section id="home" class="home">
+    <h1 class="home-logo">
+      <span class="t correct">P</span><span class="t">A</span><span class="t present">L</span><span class="t">A</span><span class="t">V</span><span class="t absent">R</span><span class="t">A</span><span class="t">S</span>
+    </h1>
+    <p class="home-sub">Escolha o idioma · Choose your language</p>
+    <div class="lang-choices">
+      <button class="lang-card" data-lang="pt">
+        <span class="lang-name">Português</span>
+        <span class="lang-progress" id="progress-pt"></span>
+      </button>
+      <button class="lang-card" data-lang="en">
+        <span class="lang-name">English</span>
+        <span class="lang-progress" id="progress-en"></span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Jogo / Game -->
+  <section id="game" class="game" hidden>
+    <header class="top">
+      <div class="top-left">
+        <button class="icon-btn" id="btn-home" aria-label="Idioma">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <button class="icon-btn" id="btn-help" aria-label="Ajuda">?</button>
+      </div>
+      <div class="title">
+        <span class="logo">PALAVRAS</span>
+        <span class="counter" id="counter"></span>
+      </div>
+      <div class="top-right">
+        <button class="icon-btn" id="btn-stats" aria-label="Estatísticas">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 20V10h3v10H4zm6.5 0V4h3v16h-3zM17 20v-7h3v7h-3z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <div id="board" class="board" role="grid" aria-label="Tabuleiro"></div>
+    </main>
+
+    <div id="keyboard" class="keyboard" aria-label="Teclado"></div>
+  </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button class="modal-close" id="modal-close" aria-label="Fechar">&times;</button>
+      <h2 id="modal-title"></h2>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="words.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
