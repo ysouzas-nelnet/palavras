@@ -18,7 +18,7 @@ const okEn = w => /^[a-z]{5}$/.test(w);
 const words = s => new Set(s.split(/\s+/).filter(Boolean));
 
 // ---------- PT ----------
-const ptBlock = words(`merda porra henry paris sarah jesus maria foder bunda china texas índia lucas miami pedro angel diana japão césar paula bruno erica beach grand sofia putas bicha pênis mijar veado cagar tetas viado gozar tesão sêmen bosta pornô porno strip round light saint drive shows flash laser blues crack spray skate hobby sushi bacon jeans curry paulo irene jorge marta romeu viena judas elias silva vênus milão egito judeu judia negro negra suíça facto chupa super major hotel motel pizza ninja cosmo sutiã danar sexta goiás ceará piauí amapá braga cunha vasco sousa chico bento moura nunes abreu diogo joana mauro júlio celso pires simão hélio neves couto angra bauru weber black green queen color login drive media radio serie porem jóias sitio vadia putos puta sugar dante dolly reich greta nobel prime break chile stand front still trace coach cairo close mouse tesla karma orgia peido fezes nudez laura elena penny drink`);
+const ptBlock = words(`merda porra henry paris sarah jesus maria foder bunda china texas índia lucas miami pedro angel diana japão césar paula bruno erica beach grand sofia putas bicha pênis mijar veado cagar tetas viado gozar tesão sêmen bosta pornô porno strip round light saint drive shows flash laser blues crack spray skate hobby sushi bacon jeans curry paulo irene jorge marta romeu viena judas elias silva vênus milão egito judeu judia negro negra suíça facto chupa super major hotel motel pizza ninja cosmo sutiã danar sexta goiás ceará piauí amapá braga cunha vasco sousa chico bento moura nunes abreu diogo joana mauro júlio celso pires simão hélio neves couto angra bauru weber black green queen color login drive media radio serie porem jóias sitio vadia putos puta sugar dante dolly reich greta nobel prime break chile stand front still trace coach cairo close mouse tesla karma orgia peido fezes nudez laura elena penny drink berta tróia`);
 const ptLex = new Set(rd('lexico.txt').filter(okPt));
 // Sem conjugações: só infinitivo. Formas verbais que também são substantivo/adjetivo
 // (porta, conta, apoio) ficam se o tesauro as tiver como verbete.
@@ -31,10 +31,22 @@ const lemmaOK = w => heads.has(w) || nounKeep.has(w) ||
   (w.endsWith('s') && heads.has(w.slice(0, -1))) || (w.endsWith('es') && heads.has(w.slice(0, -2))) ||
   (w.endsWith('a') && heads.has(w.slice(0, -1) + 'o')) || (w.endsWith('as') && heads.has(w.slice(0, -2) + 'o'));
 const isVerbForm = w => conj.has(w) && !isInf(w) && !lemmaOK(w);
-// Plurais e femininos (casas, novas) vêm do VERO quando a base é verbete / plurals & feminines from VERO
-const vero = new Set(rd('palavras.txt').filter(okPt));
-const nominal = [...vero].filter(w => !heads.has(w) && lemmaOK(w));
-const ptValid = new Set([...ptLex, ...nominal, ...[...conj].filter(isInf)].filter(w => !isVerbForm(w)));
+// Sem plurais e sem femininos derivados: só a forma base (casa, lindo).
+// Feminino fica quando é palavra própria no tesauro (porta, conta) ou não existe masculino.
+// No plurals or derived feminines: base form only. A feminine stays when the thesaurus lists it
+// as its own entry (porta, conta) or when no masculine exists.
+const allWords = new Set([...rd('lexico.txt'), ...rd('palavras.txt'), ...heads].filter(w => /^[a-záàâãéêíóôõúüç]+$/.test(w)));
+const pluralKeep = words(`antes`);
+const pluralExtra = words(`fiéis gases`); // plurais irregulares / irregular plurals
+const isPlural = w => pluralExtra.has(w) || (!pluralKeep.has(w) && w.endsWith('s') &&
+  (allWords.has(w.slice(0, -1)) || (w.endsWith('es') && allWords.has(w.slice(0, -2)))));
+// Substantivos femininos independentes cujo "masculino" é outra palavra (porta/porto, conta/conto)
+// Independent feminine nouns whose "masculine" is a different word
+const femKeep = words(`coisa volta porta conta causa festa falta calma linha chama carta prova vista cerca saída bolsa bomba pedra perna troca banda marca grana costa queda corda folga carga torta cobra falha ponta barba prata letra tinta pausa folha senha pasta barra terça beira surra curva pilha lança testa sobra cesta dobra junta mosca fruta tampa manga chapa casca serra tropa borda arena lenha palma balsa milha tocha fibra trava panda ronda garra banca menta salsa trama manha jarra bacia carma manta broca malha fossa calda graxa verba horta cinta casta ostra banha barca samba safra rolha hidra prega farda ótica seiva gíria pulga pauta canja cifra tíbia tanga traça garça sesta lábia morsa geada pompa telha fauna pinga birra ginga carpa solda crina bucha treva bruma tripa viela ética média dupla fêmea vinha vinda sexta`);
+const femExtra = words(`dessa desta nessa nesta deusa`); // femininos fora do padrão o/a / feminines outside the o/a pattern
+const isFeminine = w => femExtra.has(w) || !femKeep.has(w) &&
+  ((w.endsWith('a') && allWords.has(w.slice(0, -1) + 'o')) || (w.endsWith('ã') && allWords.has(w.slice(0, -1) + 'ão')));
+const ptValid = new Set([...ptLex, ...[...conj].filter(isInf)].filter(w => !isVerbForm(w) && !isPlural(w) && !isFeminine(w)));
 // Respostas: também sem palavras que soam como verbo / answers: also skip verb-sounding homographs
 const ptVerbish = words(`tinha deixa vindo passa visto penso basta serão manda tenta solta morra custa vinha salva trago mando fecha grita chora veste beija frita parta monta livra posta anima banha rimas pegas prega cobro punha molhe poupa ronca recua teres salve perca tento sobre entre junto preso plana`);
 

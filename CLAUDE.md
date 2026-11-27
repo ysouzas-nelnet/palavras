@@ -21,7 +21,8 @@ Jogo de adivinhar palavras de 5 letras em **português e inglês**, site estáti
 
 - `words.js` é gerado por `tools/build-words.js`; não editar à mão. As URLs das listas de origem estão no topo do script.
 - Somente palavras reais: PT = fserb/pt-br (léxico), EN = ENABLE.
-- Sem conjugações em PT: verbo só no infinitivo (`cavar` sim, `cavou` não). Forma verbal que também é substantivo (`porta`, `apoio`) fica se for verbete do tesauro LibreOffice; plurais/femininos vêm do VERO.
+- PT sem plurais e sem femininos derivados (`lindo` sim, `linda`/`casas` não). Feminino fica quando é substantivo próprio (`porta`, `conta`): lista `femKeep` no script.
+- Sem conjugações em PT: verbo só no infinitivo (`cavar` sim, `cavou` não). Forma verbal que também é substantivo (`porta`, `apoio`) fica se for verbete do tesauro LibreOffice.
 - Respostas = palavras comuns (ranking de frequência) com blocklist manual de nomes próprios, estrangeirismos e palavrões no script. Respostas EN sem passado nem terminação `-s`.
 - Acentos: o jogador digita sem acento; a comparação usa a forma normalizada e a palavra acentuada é exibida.
 
