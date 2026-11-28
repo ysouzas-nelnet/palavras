@@ -12,7 +12,8 @@ Jogo de adivinhar palavras de 5 letras em **português e inglês**, site estáti
 
 - Instalável (manifest + `apple-touch-icon` e `apple-mobile-web-app-title` no `index.html`, porque o iOS ignora ícones e nome do manifest) e funciona offline.
 - `sw.js`: rede primeiro com cache de reserva (timeout de 3 s); pré-carrega os arquivos de `SHELL`. Arquivo novo servido pelo app entra em `SHELL`.
-- **Suba `VERSION` em `sw.js` a cada deploy.** O app instalado procura versão nova ao abrir e toda vez que volta do segundo plano; achando, recarrega só quando não perde nada (linha atual vazia, sem animação) ou quando o app vai para o segundo plano, e volta no mesmo idioma (`palavras:resume` em `sessionStorage`).
+- Atualização igual ao scale-tracker/price-tracker, sem número de versão manual: a versão é um hash dos arquivos de `CORE` (`sw.js`, mensagem `check`). O app procura ao abrir e toda vez que volta do segundo plano (nunca por timer); a 1ª verificação grava a versão que a página roda. Achando outra, mostra a tela "Atualizando o Palavras" (mínimo 1,8 s) e recarrega, exceto com letras digitadas ou animação: espera a linha esvaziar ou o app ir para o segundo plano. Volta no mesmo idioma (`palavras:resume` em `sessionStorage`). Mudança no próprio `sw.js` entra pelo `controllerchange`.
+- A Ajuda tem "Procurar atualização" e mostra a versão (hash).
 - Ícones: fontes SVG em `icons/` (`icon.svg` arredondado, `maskable.svg` e `apple-touch.svg` sangrados) e `favicon.svg`; PNGs e `favicon.ico` gerados por `tools/build-icons.mjs` (instruções no topo do script).
 - Para testar o service worker, sirva a pasta por HTTP em `localhost` (o `file://` não registra service worker).
 

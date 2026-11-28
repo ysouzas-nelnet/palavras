@@ -6,14 +6,15 @@
 // Strategy: network first (always the newest version when online), with the cache as the fallback
 // when the network fails or takes longer than NETWORK_TIMEOUT. No build step needed.
 //
-// Suba VERSION a cada deploy: é o que faz o app instalado (que no iOS volta do segundo plano sem
-// recarregar) perceber a versão nova e recarregar sozinho (ver registerServiceWorker em app.js).
-// Bump VERSION on every deploy: it is what lets the installed app (which on iOS resumes from the
-// background without reloading) notice the new version and reload itself (see registerServiceWorker
-// in app.js).
-const VERSION = 'v1';
-const CACHE = `palavras-${VERSION}`;
+// Versão nova sem etapa de build: a página manda 'check' (ao abrir e ao voltar do segundo plano) e
+// o worker compara os arquivos de CORE na rede com a cópia do cache. Mudou algum = versão nova.
+// Ninguém precisa subir número de versão a cada deploy. CACHE só muda se o formato do cache mudar.
+// New version without a build step: the page sends 'check' (on open and on return to the
+// foreground) and the worker compares the CORE files on the network with the cached copy. Any
+// change = new version. Nobody bumps a version number on deploy. CACHE only changes with its format.
+const CACHE = 'palavras-v1';
 const NETWORK_TIMEOUT = 3000;
+const CORE = ['./', 'style.css', 'app.js', 'words.js'];
 
 const SHELL = [
   './',
@@ -72,4 +73,48 @@ self.addEventListener('fetch', (event) => {
     Promise.race([network, timeout.then(() => cached().then((hit) => hit || network))])
       .catch(() => cached().then((hit) => hit || Response.error())),
   );
+});
+
+// ---------- versão / version ----------
+// A versão é um hash dos arquivos de CORE. 'check' baixa CORE da rede, guarda no cache e responde o
+// hash da rede; 'version' responde o hash do que está no cache (usado quando está offline).
+// The version is a hash of the CORE files. 'check' downloads CORE from the network, stores it in the
+// cache and answers the network hash; 'version' answers the hash of what is cached (used offline).
+async function hashOf(responses) {
+  const parts = await Promise.all(responses.map((r) => r.arrayBuffer()));
+  const all = new Uint8Array(parts.reduce((n, p) => n + p.byteLength, 0));
+  let at = 0;
+  for (const p of parts) { all.set(new Uint8Array(p), at); at += p.byteLength; }
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', all));
+  return [...digest.slice(0, 6)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+let checking = null; // uma verificação por vez / one check at a time
+
+async function checkNetwork() {
+  const cache = await caches.open(CACHE);
+  const fresh = await Promise.all(CORE.map(async (p) => {
+    const res = await fetch(new Request(p, { cache: 'no-cache' }));
+    if (!res.ok) throw new Error(`${p} ${res.status}`);
+    return res;
+  }));
+  await Promise.all(fresh.map((res, i) => cache.put(CORE[i], res.clone())));
+  return hashOf(fresh);
+}
+
+async function cachedVersion() {
+  const cache = await caches.open(CACHE);
+  const hits = await Promise.all(CORE.map((p) => cache.match(p)));
+  return hits.every(Boolean) ? hashOf(hits) : null;
+}
+
+self.addEventListener('message', (event) => {
+  const port = event.ports[0];
+  if (!port) return;
+  const type = event.data && event.data.type;
+  let job;
+  if (type === 'check') job = checking || (checking = checkNetwork().finally(() => { checking = null; }));
+  else if (type === 'version') job = cachedVersion();
+  else return;
+  event.waitUntil(job.then((version) => port.postMessage({ version }), () => port.postMessage({ error: true })));
 });

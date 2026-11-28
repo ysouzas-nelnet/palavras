@@ -45,6 +45,17 @@
         <p>A letra <b>Z</b> não está na palavra.</p>
         <p>Acentos e cedilha são preenchidos automaticamente. Toque numa letra para editar aquela posição.</p>
         <p>As palavras não se repetem até você jogar todas. Seu progresso fica salvo neste navegador.</p>`,
+      updating: 'Atualizando o Palavras',
+      updatingSub: 'Seu progresso continua salvo.',
+      updateSection: 'Atualizações',
+      updateInfo: 'O app procura uma nova versão sempre que é aberto e se atualiza sozinho.',
+      checkUpdate: 'Procurar atualização',
+      checking: 'Procurando…',
+      updateLatest: 'Você já está na versão mais recente',
+      updateFound: 'Nova versão encontrada. Atualizando…',
+      updateFailed: 'Não foi possível procurar. Verifique a conexão.',
+      updateOff: 'Atualizações automáticas só funcionam no app publicado',
+      version: 'versão',
       aria: { help: 'Ajuda', stats: 'Estatísticas', home: 'Trocar idioma', board: 'Tabuleiro', keyboard: 'Teclado', close: 'Fechar', del: 'Apagar' },
     },
     en: {
@@ -84,6 +95,17 @@
         <p><b>C</b> is not in the word.</p>
         <p>Tap a tile to edit that position.</p>
         <p>Words never repeat until you have played them all. Your progress is saved in this browser.</p>`,
+      updating: 'Updating Palavras',
+      updatingSub: 'Your progress stays saved.',
+      updateSection: 'Updates',
+      updateInfo: 'The app looks for a new version every time it opens and updates itself.',
+      checkUpdate: 'Check for updates',
+      checking: 'Checking…',
+      updateLatest: "You're on the latest version",
+      updateFound: 'New version found. Updating…',
+      updateFailed: "Couldn't check. Check your connection.",
+      updateOff: 'Automatic updates only work in the published app',
+      version: 'version',
       aria: { help: 'Help', stats: 'Statistics', home: 'Change language', board: 'Board', keyboard: 'Keyboard', close: 'Close', del: 'Delete' },
     },
   };
@@ -473,6 +495,7 @@
 
     setTimeout(() => {
       busy = false;
+      releaseHeldUpdate();
       renderBoard();
       renderKeyboard();
       if (game.status === 'won') {
@@ -515,7 +538,28 @@
   modalEl.addEventListener('click', (e) => { if (e.target === modalEl) closeModal(); });
 
   function showHelp() {
-    openModal(t().helpTitle, t().help);
+    const tt = t();
+    openModal(tt.helpTitle, `${tt.help}
+      <section class="update-box">
+        <h3>${tt.updateSection}</h3>
+        <p class="muted">${tt.updateInfo}</p>
+        <div class="actions">
+          <button class="btn ghost" id="act-update">${tt.checkUpdate}</button>
+          <span class="muted">${tt.version} ${loadedVersion || '—'}</span>
+        </div>
+      </section>`);
+    $('modal-close').focus();
+    $('act-update').addEventListener('click', async (e) => {
+      const b = e.currentTarget;
+      b.disabled = true;
+      b.textContent = tt.checking;
+      const result = await checkUpdate();
+      b.disabled = false;
+      b.textContent = tt.checkUpdate;
+      // 'found': a tela de atualização cobre, ou entra quando a linha atual estiver vazia
+      // 'found': the update screen covers it, or comes in once the current row is empty
+      toast({ latest: tt.updateLatest, found: tt.updateFound, failed: tt.updateFailed, off: tt.updateOff }[result], 2200);
+    });
   }
 
   function statsHtml() {
@@ -612,47 +656,97 @@
   $('btn-stats').addEventListener('click', (e) => { e.currentTarget.blur(); showStats(); });
 
   // ---------------- PWA ----------------
-  // Versão nova do service worker (sw.js): recarrega quando não perde nada, isto é, sem letras
-  // digitadas na linha atual e sem animação rodando; senão espera o jogador terminar ou sair do app.
-  // O progresso já está no localStorage; o idioma aberto volta via sessionStorage.
-  // New service worker version (sw.js): reload when nothing is lost, i.e. no letters typed on the
-  // current row and no animation running; otherwise wait for the player to finish or leave the app.
-  // Progress is already in localStorage; the open language comes back via sessionStorage.
+  // Mantém o app instalado na última versão publicada, como o scale-tracker e o price-tracker:
+  // procura ao abrir e toda vez que o app volta do segundo plano (o iOS retoma o PWA em vez de
+  // reabrir), nunca por timer. Versão nova mostra a tela "Atualizando o Palavras" e recarrega, exceto
+  // com letras digitadas ou animação rodando: aí espera a linha esvaziar ou o app ir para o segundo
+  // plano. O progresso já está no localStorage; o idioma aberto volta via sessionStorage.
+  // Keeps the installed app on the latest deploy, like scale-tracker and price-tracker: checks on
+  // open and every time the app comes back to the foreground (iOS resumes the PWA instead of
+  // relaunching), never on a timer. A new version shows the "Updating Palavras" screen and reloads,
+  // except with typed letters or an animation running: then it waits for the row to empty or for the
+  // app to go to the background. Progress is already in localStorage; the open language comes back
+  // via sessionStorage.
   const RESUME_KEY = 'palavras:resume';
-  let reloadPending = false;
+  const UPDATE_SCREEN_MIN_MS = 1800; // a tela nunca só pisca / the screen never just flashes
+  const swOn = 'serviceWorker' in navigator && location.protocol !== 'file:';
+  let swReg = null;
+  let loadedVersion = null; // versão que esta página roda / version this page runs
+  let updatePending = false;
+  let updating = false;
+  let checkInFlight = null;
 
-  const safeToReload = () => gameEl.hidden || (!busy && current.every((c) => !c));
+  const holdsUpdate = () => !gameEl.hidden && document.visibilityState === 'visible' && (busy || current.some((c) => c));
 
-  function maybeReload() {
-    if (!reloadPending || !safeToReload()) return;
-    reloadPending = false;
+  // pergunta ao sw.js ('check' = hash da rede, 'version' = hash do cache)
+  // asks sw.js ('check' = network hash, 'version' = cache hash)
+  function askWorker(type) {
+    return navigator.serviceWorker.ready.then((reg) => new Promise((resolve, reject) => {
+      const ch = new MessageChannel();
+      const timer = setTimeout(() => reject(new Error('timeout')), 15000);
+      ch.port1.onmessage = (e) => {
+        clearTimeout(timer);
+        if (e.data && e.data.version) resolve(e.data.version); else reject(new Error('sw'));
+      };
+      (navigator.serviceWorker.controller || reg.active).postMessage({ type }, [ch.port2]);
+    }));
+  }
+
+  // Uma verificação por vez: clicar no botão durante a verificação de abertura recebe o mesmo resultado.
+  // One check at a time: a button click during the on-open check gets that check's result.
+  function checkUpdate() {
+    if (!swOn) return Promise.resolve('off');
+    if (swReg) swReg.update().catch(() => {}); // o próprio sw.js / sw.js itself
+    checkInFlight = checkInFlight || askWorker('check').then((v) => {
+      if (!loadedVersion) { loadedVersion = v; return 'latest'; } // 1ª verificação = o que acabou de carregar
+      if (v === loadedVersion) return 'latest';                 // first check = what just loaded
+      requestUpdate();
+      return 'found';
+    }, () => 'failed').finally(() => { checkInFlight = null; });
+    return checkInFlight;
+  }
+
+  function requestUpdate() {
+    if (holdsUpdate()) updatePending = true; else applyUpdate();
+  }
+
+  function applyUpdate() {
+    if (updating) return;
+    updating = true;
+    updatePending = false;
     try { if (!gameEl.hidden && lang) sessionStorage.setItem(RESUME_KEY, lang); } catch { /* sem storage / no storage */ }
-    location.reload();
+    closeModal();
+    $('updating-title').textContent = t().updating;
+    $('updating-sub').textContent = t().updatingSub;
+    $('updating').hidden = false;
+    setTimeout(() => location.reload(), UPDATE_SCREEN_MIN_MS);
   }
 
-  function registerServiceWorker() {
-    if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+  function releaseHeldUpdate() {
+    if (updatePending && !holdsUpdate()) applyUpdate();
+  }
+
+  function startUpdates() {
+    if (!swOn) return;
     const hadController = !!navigator.serviceWorker.controller; // 1ª instalação não recarrega / first install does not reload
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!hadController) return;
-      reloadPending = true;
-      maybeReload();
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) requestUpdate(); });
+    navigator.serviceWorker.register('sw.js').then((reg) => { swReg = reg; }).catch(() => {});
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkUpdate();
+      else if (updatePending) applyUpdate(); // ninguém olhando: o momento mais seguro / nobody looking: the safest moment
     });
-    navigator.serviceWorker.register('sw.js').then((reg) => {
-      // o iOS retoma o app instalado sem recarregar: procura versão nova toda vez que ele volta
-      // iOS resumes the installed app without reloading: look for a new version every time it comes back
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') reg.update().catch(() => {});
-        else maybeReload();
-      });
-    }).catch(() => {});
+    // a linha esvaziou ou a animação acabou: entra a atualização que estava esperando
+    // the row emptied or the animation ended: the held update goes in
+    kbEl.addEventListener('click', () => setTimeout(releaseHeldUpdate, 0));
+    document.addEventListener('keyup', () => setTimeout(releaseHeldUpdate, 0));
+    document.addEventListener('animationend', releaseHeldUpdate);
+    checkUpdate().then((r) => {
+      // offline na abertura: a página veio do cache / offline on open: the page came from the cache
+      if (r === 'failed' && !loadedVersion) askWorker('version').then((v) => { loadedVersion = loadedVersion || v; }, () => {});
+    });
   }
 
-  kbEl.addEventListener('click', () => setTimeout(maybeReload, 0));
-  document.addEventListener('keyup', () => setTimeout(maybeReload, 0));
-  document.addEventListener('animationend', maybeReload);
-
-  registerServiceWorker();
+  startUpdates();
 
   let resume = null;
   try { resume = sessionStorage.getItem(RESUME_KEY); sessionStorage.removeItem(RESUME_KEY); } catch { /* sem storage / no storage */ }

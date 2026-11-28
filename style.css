@@ -363,3 +363,23 @@ main {
   .kb-row-4 .key.wide { height: 40px; }
   .top { padding: 6px 16px; }
 }
+
+/* ---------- atualização / update ---------- */
+.updating {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px;
+  background: var(--bg);
+  text-align: center;
+}
+.updating[hidden] { display: none; }
+.updating img { margin-bottom: 12px; border-radius: 16px; }
+.updating h1 { margin: 0; font-size: 1.25rem; }
+.updating p { margin: 0; color: var(--muted); }
+.update-box { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--tile-border); }
