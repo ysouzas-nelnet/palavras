@@ -212,11 +212,17 @@ main {
   flex-direction: column;
   gap: 7px;
 }
-.kb-row { display: flex; gap: 5px; justify-content: center; }
+/* grade de 20 colunas: letra = 2 colunas, tecla larga = 3; a 2ª linha começa
+   meia tecla para dentro, como no teclado do celular.
+   20-column grid: letter = 2 columns, wide key = 3; row 2 is inset by half a
+   key, like the phone keyboard. */
+.kb-row { display: grid; grid-template-columns: repeat(20, 1fr); column-gap: 5px; }
+.kb-row:nth-child(2) .key:first-child { grid-column-start: 2; }
 .key {
-  flex: 1;
+  grid-column-end: span 2;
+  min-width: 0;
   height: 54px;
-  max-width: 46px;
+  padding: 0;
   border: 0;
   border-radius: 8px;
   background: var(--key-bg);
@@ -226,7 +232,7 @@ main {
   text-transform: uppercase;
   transition: background .2s, color .2s;
 }
-.key.wide { max-width: 74px; flex: 1.6; font-size: .78rem; }
+.key.wide { grid-column-end: span 3; font-size: .74rem; }
 .key.correct { background: var(--correct); color: var(--on-color); }
 .key.present { background: var(--present); color: var(--on-color); }
 .key.absent  { background: var(--absent); color: var(--on-color); opacity: .75; }

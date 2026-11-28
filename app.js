@@ -323,7 +323,9 @@
   const rowEl = (r) => boardEl.children[r];
 
   // ---------------- teclado / keyboard ----------------
-  const LAYOUT = ['qwertyuiop', 'asdfghjkl', '<zxcvbnm>'];
+  // igual ao teclado do celular: ENTER à esquerda, apagar à direita
+  // like the phone keyboard: ENTER on the left, delete on the right
+  const LAYOUT = ['qwertyuiop', 'asdfghjkl', '>zxcvbnm<'];
 
   function renderKeyboard() {
     kbEl.innerHTML = '';
