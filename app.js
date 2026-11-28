@@ -13,7 +13,7 @@
       enter: 'ENTER',
       notEnough: 'só palavras com 5 letras',
       notWord: 'essa palavra não é aceita',
-      wins: ['Genial!', 'Magnífico!', 'Impressionante!', 'Muito bem!', 'Boa!', 'Ufa!'],
+      wins: ['Genial', 'Magnífico', 'Impressionante', 'Muito bem', 'Boa', 'Ufa, essa foi por pouco'],
       lost: 'A palavra era',
       won: 'Você acertou',
       inTries: (n) => `em ${n} ${n === 1 ? 'tentativa' : 'tentativas'}`,
@@ -23,7 +23,7 @@
       next: 'Próxima palavra',
       counter: (i, n) => `palavra ${i} de ${n}`,
       progress: (d, n) => d === 0 ? `${n} palavras` : `${d} de ${n} jogadas`,
-      finishedTitle: 'Fim do dicionário!',
+      finishedTitle: 'Fim do dicionário',
       finished: (n) => `Você jogou todas as ${n} palavras. Quer começar de novo?`,
       restart: 'Recomeçar',
       statsTitle: 'Estatísticas',
@@ -32,7 +32,7 @@
       streak: 'sequência',
       best: 'melhor seq.',
       dist: 'Distribuição de tentativas',
-      left: (n) => `Faltam ${n} palavras.`,
+      left: (n) => `Faltam ${n} palavras`,
       helpTitle: 'Como jogar',
       help: `
         <p>Descubra a palavra certa em <b>6 tentativas</b>. Cada tentativa deve ser uma palavra válida de 5 letras.</p>
@@ -63,7 +63,7 @@
       enter: 'ENTER',
       notEnough: 'not enough letters',
       notWord: 'not in word list',
-      wins: ['Genius!', 'Magnificent!', 'Impressive!', 'Splendid!', 'Great!', 'Phew!'],
+      wins: ['Genius', 'Magnificent', 'Impressive', 'Splendid', 'Great', 'Phew, just made it'],
       lost: 'The word was',
       won: 'You got it',
       inTries: (n) => `in ${n} ${n === 1 ? 'try' : 'tries'}`,
@@ -73,7 +73,7 @@
       next: 'Next word',
       counter: (i, n) => `word ${i} of ${n}`,
       progress: (d, n) => d === 0 ? `${n} words` : `${d} of ${n} played`,
-      finishedTitle: 'Dictionary complete!',
+      finishedTitle: 'Dictionary complete',
       finished: (n) => `You played all ${n} words. Start over?`,
       restart: 'Start over',
       statsTitle: 'Statistics',
@@ -82,7 +82,7 @@
       streak: 'streak',
       best: 'best streak',
       dist: 'Guess distribution',
-      left: (n) => `${n} words left.`,
+      left: (n) => `${n} words left`,
       helpTitle: 'How to play',
       help: `
         <p>Find the hidden word in <b>6 tries</b>. Each guess must be a valid 5-letter word.</p>
@@ -365,7 +365,7 @@
         const b = document.createElement('button');
         b.className = 'key';
         if (k === '<') {
-          b.textContent = '⌫';
+          b.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/></svg>';
           b.classList.add('wide');
           b.setAttribute('aria-label', t().aria.del);
           b.dataset.key = 'Backspace';

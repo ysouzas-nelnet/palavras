@@ -42,3 +42,4 @@ Jogo de adivinhar palavras de 5 letras em **português e inglês**, site estáti
 
 - Tudo precisa funcionar como site estático, sem etapa de build.
 - Nome e visual próprios do projeto; não copiar nome, arte ou visual de outros jogos.
+- Visual (passada unslop): papel e tinta, cor só nas peças (azul = certa, laranja = fora de lugar) e no botão principal. Espaçamento na grade de 4px, pesos 400–600, bordas de UI como hairline (`--line`), ícones lucide 18px com traço 1.75 (classe `.ic`), uma curva de animação (`--ease`). Textos de interface sem exclamação e sem ponto final em frase curta.
