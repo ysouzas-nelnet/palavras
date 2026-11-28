@@ -6,7 +6,15 @@ Jogo de adivinhar palavras de 5 letras em **português e inglês**, site estáti
 
 - HTML, CSS e JavaScript puros, sem build e sem dependências.
 - Publicado direto da branch `main` (raiz) no GitHub Pages.
-- Arquivos: `index.html` (telas), `style.css`, `app.js` (lógica), `words.js` (listas geradas).
+- Arquivos: `index.html` (telas), `style.css`, `app.js` (lógica), `words.js` (listas geradas), `sw.js` (service worker), `manifest.webmanifest`, `icons/`.
+
+## PWA
+
+- Instalável (manifest + `apple-touch-icon` e `apple-mobile-web-app-title` no `index.html`, porque o iOS ignora ícones e nome do manifest) e funciona offline.
+- `sw.js`: rede primeiro com cache de reserva (timeout de 3 s); pré-carrega os arquivos de `SHELL`. Arquivo novo servido pelo app entra em `SHELL`.
+- **Suba `VERSION` em `sw.js` a cada deploy.** O app instalado procura versão nova ao abrir e toda vez que volta do segundo plano; achando, recarrega só quando não perde nada (linha atual vazia, sem animação) ou quando o app vai para o segundo plano, e volta no mesmo idioma (`palavras:resume` em `sessionStorage`).
+- Ícones: fontes SVG em `icons/` (`icon.svg` arredondado, `maskable.svg` e `apple-touch.svg` sangrados) e `favicon.svg`; PNGs e `favicon.ico` gerados por `tools/build-icons.mjs` (instruções no topo do script).
+- Para testar o service worker, sirva a pasta por HTTP em `localhost` (o `file://` não registra service worker).
 
 ## Como funciona
 
@@ -16,6 +24,7 @@ Jogo de adivinhar palavras de 5 letras em **português e inglês**, site estáti
 - Letras cinza (fora da palavra) ficam desativadas no teclado.
 - Tema claro/escuro segue o sistema (`prefers-color-scheme`).
 - Layout mobile-first (`100dvh`, safe areas).
+- Teclado igual ao do iPhone: grade de 20 colunas, letras do mesmo tamanho em todas as linhas, apagar no fim da 3ª linha e ENTER sozinho na 4ª, embaixo dele.
 
 ## Listas de palavras
 

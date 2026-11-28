@@ -323,17 +323,17 @@
   const rowEl = (r) => boardEl.children[r];
 
   // ---------------- teclado / keyboard ----------------
-  // igual ao teclado do celular: ENTER à esquerda, apagar à direita
-  // like the phone keyboard: ENTER on the left, delete on the right
-  const LAYOUT = ['qwertyuiop', 'asdfghjkl', '>zxcvbnm<'];
+  // igual ao teclado do iPhone: apagar no fim da 3ª linha, ENTER embaixo dele
+  // like the iPhone keyboard: delete at the end of row 3, ENTER right below it
+  const LAYOUT = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm<', '>'];
 
   function renderKeyboard() {
     kbEl.innerHTML = '';
     kbEl.setAttribute('aria-label', t().aria.keyboard);
     const states = keyStates();
-    for (const line of LAYOUT) {
+    LAYOUT.forEach((line, i) => {
       const row = document.createElement('div');
-      row.className = 'kb-row';
+      row.className = `kb-row kb-row-${i + 1}`;
       for (const k of line) {
         const b = document.createElement('button');
         b.className = 'key';
@@ -355,7 +355,7 @@
         row.appendChild(b);
       }
       kbEl.appendChild(row);
-    }
+    });
   }
 
   function keyStates() {
@@ -606,5 +606,50 @@
   $('btn-help').addEventListener('click', (e) => { e.currentTarget.blur(); showHelp(); });
   $('btn-stats').addEventListener('click', (e) => { e.currentTarget.blur(); showStats(); });
 
-  showHome();
+  // ---------------- PWA ----------------
+  // Versão nova do service worker (sw.js): recarrega quando não perde nada, isto é, sem letras
+  // digitadas na linha atual e sem animação rodando; senão espera o jogador terminar ou sair do app.
+  // O progresso já está no localStorage; o idioma aberto volta via sessionStorage.
+  // New service worker version (sw.js): reload when nothing is lost, i.e. no letters typed on the
+  // current row and no animation running; otherwise wait for the player to finish or leave the app.
+  // Progress is already in localStorage; the open language comes back via sessionStorage.
+  const RESUME_KEY = 'palavras:resume';
+  let reloadPending = false;
+
+  const safeToReload = () => gameEl.hidden || (!busy && current.every((c) => !c));
+
+  function maybeReload() {
+    if (!reloadPending || !safeToReload()) return;
+    reloadPending = false;
+    try { if (!gameEl.hidden && lang) sessionStorage.setItem(RESUME_KEY, lang); } catch { /* sem storage / no storage */ }
+    location.reload();
+  }
+
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+    const hadController = !!navigator.serviceWorker.controller; // 1ª instalação não recarrega / first install does not reload
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) return;
+      reloadPending = true;
+      maybeReload();
+    });
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      // o iOS retoma o app instalado sem recarregar: procura versão nova toda vez que ele volta
+      // iOS resumes the installed app without reloading: look for a new version every time it comes back
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update().catch(() => {});
+        else maybeReload();
+      });
+    }).catch(() => {});
+  }
+
+  kbEl.addEventListener('click', () => setTimeout(maybeReload, 0));
+  document.addEventListener('keyup', () => setTimeout(maybeReload, 0));
+  document.addEventListener('animationend', maybeReload);
+
+  registerServiceWorker();
+
+  let resume = null;
+  try { resume = sessionStorage.getItem(RESUME_KEY); sessionStorage.removeItem(RESUME_KEY); } catch { /* sem storage / no storage */ }
+  if (resume && I18N[resume]) startLang(resume); else showHome();
 })();
