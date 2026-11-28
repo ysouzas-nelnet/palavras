@@ -195,6 +195,11 @@
   function loadGame() {
     current = Array(COLS).fill('');
     cursor = 0;
+    // palavra que saiu da lista (ex.: nome próprio) e ainda não foi jogada é trocada
+    // a word dropped from the list (e.g. a proper name) that has not been played yet is replaced
+    if (progress.current && !progress.current.guesses.length && !data().answers.includes(progress.current.answer)) {
+      progress.current = null;
+    }
     if (progress.current) {
       const { answer, guesses } = progress.current;
       game = { answer, guesses: guesses.slice(), status: statusOf(guesses, answer) };

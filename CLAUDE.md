@@ -33,6 +33,8 @@ Jogo de adivinhar palavras de 5 letras em **português e inglês**, site estáti
 - PT sem plurais e sem femininos derivados (`lindo` sim, `linda`/`casas` não). Feminino fica quando é substantivo próprio (`porta`, `conta`): lista `femKeep` no script.
 - Sem conjugações em PT: verbo só no infinitivo (`cavar` sim, `cavou` não). Forma verbal que também é substantivo (`porta`, `apoio`) fica se for verbete do tesauro LibreOffice.
 - Respostas = palavras comuns (ranking de frequência) com blocklist manual de nomes próprios, estrangeirismos e palavrões no script. Respostas EN sem passado nem terminação `-s`.
+- Sem nomes de pessoa nas respostas: prenome das listas de nomes (IBGE para PT, `first-names.txt` para EN) sai automaticamente, exceto palavras comuns revisadas em `ptNameKeep`/`enNameKeep`. Nome que as listas não cobrem (mitologia, personagens, lugares) vai na blocklist.
+- Palavra que sai das respostas e estava sorteada sem tentativas é trocada ao abrir o jogo.
 - Acentos: o jogador digita sem acento; a comparação usa a forma normalizada e a palavra acentuada é exibida.
 
 ## Regras do projeto

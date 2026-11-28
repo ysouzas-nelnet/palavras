@@ -10,15 +10,32 @@
 //   enable1.txt    https://raw.githubusercontent.com/dolph/dictionary/master/enable1.txt (public domain)
 //   en_common.txt  https://raw.githubusercontent.com/first20hours/google-10000-english/master/google-10000-english-usa-no-swears.txt
 //   en_freq.txt    https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/en/en_50k.txt
+//   nomes-ibge.csv https://raw.githubusercontent.com/datasets-br/prenomes/master/data/nomes-censos-ibge.csv (prenomes do censo / census first names)
+//   first-names.txt https://raw.githubusercontent.com/dominictarr/random-name/master/first-names.txt (prenomes em inglês / English first names)
 const fs = require('fs');
 const [,, D, outPath] = process.argv;
 const rd = f => fs.readFileSync(D + '/' + f, 'utf8').split(/\r?\n/).map(s => s.trim().split(/[ ,]/)[0]).filter(Boolean);
 const okPt = w => /^[a-záàâãéêíóôõúüç]{5}$/.test(w);
 const okEn = w => /^[a-z]{5}$/.test(w);
 const words = s => new Set(s.split(/\s+/).filter(Boolean));
+const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+// Nomes de pessoa não viram resposta. Prenome do IBGE com 200+ registros sai, exceto as palavras
+// comuns revisadas em ptNameKeep / enNameKeep. O que as listas não cobrem (mitologia, personagens)
+// vai na blocklist manual.
+// Personal names never become answers. An IBGE first name with 200+ records is dropped, except the
+// reviewed common words in ptNameKeep / enNameKeep. What the lists miss (mythology, characters) goes
+// in the manual blocklist.
+const ptNames = new Set(fs.readFileSync(D + '/nomes-ibge.csv', 'utf8').split(/\r?\n/).slice(1)
+  .map(l => l.split(',')).filter(([n, ...c]) => n && c.reduce((a, x) => a + (+x || 0), 0) >= 200).map(([n]) => fold(n)));
+const enNames = new Set(rd('first-names.txt').map(fold));
+const ptNameKeep = words(`marco março norma graça julho natal santo flora macio vital amado pedra tiara filho brisa mídia elite primo sério junho justo pilar claro padre costa feliz selva delta lindo carma libra malta índio gênio rocha gesso jovem bispo neném mercê cinta marca circo louro`);
+const enNameKeep = words(`amber angel belle bride bunny camel candy carol carry daisy faith fancy glory grace happy honey honor jewel kitty lucky mercy merry olive pearl penny robin sandy shell storm sunny`);
+const ptIsName = w => ptNames.has(fold(w)) && !ptNameKeep.has(w);
+const enIsName = w => enNames.has(w) && !enNameKeep.has(w);
 
 // ---------- PT ----------
-const ptBlock = words(`merda porra henry paris sarah jesus maria foder bunda china texas índia lucas miami pedro angel diana japão césar paula bruno erica beach grand sofia putas bicha pênis mijar veado cagar tetas viado gozar tesão sêmen bosta pornô porno strip round light saint drive shows flash laser blues crack spray skate hobby sushi bacon jeans curry paulo irene jorge marta romeu viena judas elias silva vênus milão egito judeu judia negro negra suíça facto chupa super major hotel motel pizza ninja cosmo sutiã danar sexta goiás ceará piauí amapá braga cunha vasco sousa chico bento moura nunes abreu diogo joana mauro júlio celso pires simão hélio neves couto angra bauru weber black green queen color login drive media radio serie porem jóias sitio vadia putos puta sugar dante dolly reich greta nobel prime break chile stand front still trace coach cairo close mouse tesla karma orgia peido fezes nudez laura elena penny drink berta tróia`);
+const ptBlock = words(`merda porra henry paris sarah jesus maria foder bunda china texas índia lucas miami pedro angel diana japão césar paula bruno erica beach grand sofia putas bicha pênis mijar veado cagar tetas viado gozar tesão sêmen bosta pornô porno strip round light saint drive shows flash laser blues crack spray skate hobby sushi bacon jeans curry paulo irene jorge marta romeu viena judas elias silva vênus milão egito judeu judia negro negra suíça facto chupa super major hotel motel pizza ninja cosmo sutiã danar sexta goiás ceará piauí amapá braga cunha vasco sousa chico bento moura nunes abreu diogo joana mauro júlio celso pires simão hélio neves couto angra bauru weber black green queen color login drive media radio serie porem jóias sitio vadia putos puta sugar dante dolly reich greta nobel prime break chile stand front still trace coach cairo close mouse tesla karma orgia peido fezes nudez laura elena penny drink berta tróia apolo jimbo zorro marte morse congo guiné sioux train short swing twist grill derby rouge pager sedan`);
 const ptLex = new Set(rd('lexico.txt').filter(okPt));
 // Sem conjugações: só infinitivo. Formas verbais que também são substantivo/adjetivo
 // (porta, conta, apoio) ficam se o tesauro as tiver como verbete.
@@ -52,7 +69,7 @@ const ptVerbish = words(`tinha deixa vindo passa visto penso basta serão manda 
 
 const ptAns = [];
 for (const w of rd('freq.txt')) {
-  if (ptValid.has(w) && !ptBlock.has(w) && !ptVerbish.has(w) && !ptAns.includes(w)) ptAns.push(w);
+  if (ptValid.has(w) && !ptBlock.has(w) && !ptVerbish.has(w) && !ptIsName(w) && !ptAns.includes(w)) ptAns.push(w);
   if (ptAns.length >= 1000) break;
 }
 
@@ -65,7 +82,7 @@ const enIrregular = words(`began begun broke built chose dealt drawn drove eaten
 const enInflected = w => /(ed|s)$/.test(w) && !/(ss|us|is)$/.test(w) || enIrregular.has(w);
 const enAns = [];
 for (const w of rd('en_freq.txt')) {
-  if (enValid.has(w) && enCommon.has(w) && !enBlock.has(w) && !enInflected(w) && !enAns.includes(w)) enAns.push(w);
+  if (enValid.has(w) && enCommon.has(w) && !enBlock.has(w) && !enIsName(w) && !enInflected(w) && !enAns.includes(w)) enAns.push(w);
   if (enAns.length >= 650) break;
 }
 
